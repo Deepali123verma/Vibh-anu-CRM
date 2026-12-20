@@ -1,104 +1,275 @@
-# Vibh-Anu CRM
+# Vibh-Anu CRM – Audio-Enabled Lead Management System
 
-A Role-Based Customer Relationship Management (CRM) System designed to streamline lead verification, audio recording management, lead allocation, and sales operations.
+A full-stack CRM system spanning five sequential departmental workflows: Marketing → Communication → Vigilance → Support → Sales.
 
-## Overview
+---
 
-Vibh-Anu CRM provides a centralized platform for managing customer leads across different departments. It implements role-based workflows that allow Vigilance, Support/Admin, and Sales teams to manage leads and access relevant information.
+## Business Workflow
 
-The system includes an audio upload and playback workflow that allows verified lead recordings to be uploaded by the Vigilance department and accessed by assigned Sales representatives.
+The platform models a strict five-department lead progression:
 
-## Key Features
+1. **Marketing** — Creates initial prospect leads.
+2. **Communication** — Enters outreach and meeting details for created leads.
+3. **Vigilance** — Verifies the lead and uploads the original audio verification recording.
+4. **Support** — Reviews verified leads and allocates them for sales follow-up.
+5. **Sales** — Accesses assigned leads, claims them, plays the verification audio, and updates lead status.
 
-- **Role-Based Access:** Separate workflows for Vigilance, Support/Admin, and Sales users.
-- **Lead Management:** Manage and track customer leads through different stages.
-- **Lead Verification:** Verify or reject leads through the Vigilance department.
-- **Audio Upload:** Upload genuine customer audio recordings in supported formats, including AAC.
-- **Audio Storage:** Store original audio recordings associated with their respective leads.
-- **Lead Allocation:** Assign verified leads to designated Sales representatives.
-- **Audio Playback:** Allow assigned Sales users to access and play uploaded recordings.
-- **Audio Processing:** WAV transcoding for browser-compatible playback when required.
-- **API Integration:** Backend APIs for lead management, allocation, and audio operations.
+Lead status transitions: `lead_created` → `meeting_logged` → `verified_with_audio` → `allocated` → `claimed` → `closed_won`/`closed_lost`/`follow_up`
 
-## Application Workflow
+Every action is recorded in the `activity_logs` table for audit trail.
 
-```text
-Vigilance Department
-        |
-        v
-   Lead Verification
-        |
-        v
-    Audio Upload
-        |
-        v
-   Audio Storage
-        |
-        v
- Support/Admin Department
-        |
-        v
-    Lead Allocation
-        |
-        v
-   Sales Department
-        |
-        v
-   Assigned Leads
-        |
-        v
-    Audio Playback
-```
+---
 
 ## Technology Stack
 
-- **Frontend:** [Add actual frontend technologies]
-- **Backend:** [Add actual backend framework]
-- **Database:** [Add actual database]
-- **Audio Processing:** FFmpeg
-- **API Testing:** Swagger / OpenAPI
-- **Version Control:** Git & GitHub
+| Layer | Technology |
+|-------|------------|
+| **Frontend** | React 19, Vite, Tailwind CSS v4, React Router DOM |
+| **Backend** | Python, FastAPI, Uvicorn |
+| **Database** | PostgreSQL *(SQLite explicitly disallowed)* |
+| **ORM** | SQLAlchemy 2.x (`psycopg` v3 driver) |
+| **Authentication** | JWT with Role-Based Access Control |
+| **Migrations** | Alembic |
+| **File Storage** | Local filesystem (audio recordings) + PostgreSQL metadata |
 
-## Audio Workflow
+---
 
-1. Vigilance verifies a customer lead.
-2. The original audio recording is uploaded against the verified lead.
-3. The backend validates and stores the audio.
-4. Support/Admin allocates the lead to a Sales representative.
-5. The assigned Sales representative accesses the lead.
-6. The Sales department plays the associated audio recording.
+## Project Structure
 
-## Testing & Verification
-
-The following workflow has been tested:
-
-- Successful AAC audio upload.
-- Original audio file preservation.
-- Lead allocation to a Sales representative.
-- Lead visibility in Sales Assigned Leads.
-- Audio playback through browser-compatible WAV processing.
-
-## Getting Started
-
-Clone the repository:
-
-```bash
-git clone https://github.com/Deepali123verma/Vibh-anu-CRM.git
-cd Vibh-anu-CRM
+```text
+Vib-anu CRM/
+├── backend/
+│   ├── .env
+│   ├── .env.example
+│   ├── requirements.txt
+│   ├── alembic.ini
+│   ├── alembic/versions/          # Database migrations
+│   ├── uploads/audio/             # Audio recording storage
+│   ├── app/
+│   │   ├── main.py                # FastAPI app factory
+│   │   ├── api/
+│   │   │   ├── v1/
+│   │   │   │   ├── endpoints/
+│   │   │   │   │   ├── auth.py        # Register, login, me
+│   │   │   │   │   ├── marketing.py   # Lead CRUD
+│   │   │   │   │   ├── communication.py  # Meeting management
+│   │   │   │   │   ├── vigilance.py   # Lead verification, audio upload
+│   │   │   │   │   ├── support.py     # Lead allocation
+│   │   │   │   │   └── sales.py       # Lead management, audio playback
+│   │   │   │   └── router.py
+│   │   │   └── health.py
+│   │   ├── api/deps.py              # Auth + RBAC dependencies
+│   │   ├── core/
+│   │   │   ├── config.py            # Settings (PostgreSQL, JWT, audio)
+│   │   │   ├── constants.py         # Department & workflow enums
+│   │   │   ├── database.py          # SQLAlchemy engine + session
+│   │   │   └── security.py          # JWT + password hashing
+│   │   ├── db/
+│   │   ├── models/
+│   │   │   ├── user.py              # User model
+│   │   │   └── crm.py               # Lead, Meeting, Verification, AudioRecording, LeadAssignment, ActivityLog
+│   │   ├── schemas/
+│   │   │   ├── auth.py              # Auth request/response schemas
+│   │   │   └── crm.py               # CRM entity schemas
+│   │   ├── routes/
+│   │   └── services/
+│   └── tests/
+│       ├── test_auth.py           # 14 auth tests
+│       └── test_prompt5.py        # 22 RBAC/workflow tests
+├── frontend/
+│   ├── .env
+│   ├── package.json
+│   ├── vite.config.js
+│   ├── index.html
+│   ├── App.jsx                    # Routing with department guards
+│   ├── src/
+│   │   ├── main.jsx
+│   │   ├── index.css
+│   │   ├── api/
+│   │   │   ├── health.js          # Backend health client
+│   │   │   ├── auth.js            # Auth API client
+│   │   │   ├── marketing.js       # Marketing API client
+│   │   │   ├── communication.js   # Communication API client
+│   │   │   ├── vigilance.js       # Vigilance API client (audio upload)
+│   │   │   ├── support.js         # Support API client
+│   │   │   └── sales.js           # Sales API client (audio playback)
+│   │   ├── contexts/
+│   │   │   └── AuthContext.jsx    # Auth state management
+│   │   ├── components/
+│   │   │   ├── layout/
+│   │   │   │   ├── DashboardLayout.jsx  # Sidebar + navigation
+│   │   │   │   └── Navbar.jsx
+│   │   │   └── ProtectedRoute/
+│   │   │       └── ProtectedRoute.jsx   # Route + department guards
+│   │   └── pages/
+│   │       ├── Login.jsx
+│   │       ├── Dashboard.jsx      # Department-specific dashboard
+│   │       ├── ComingSoon.jsx
+│   │       ├── marketing/
+│   │       │   ├── LeadList.jsx
+│   │       │   ├── LeadCreate.jsx
+│   │       │   ├── LeadDetail.jsx
+│   │       │   └── LeadEdit.jsx
+│   │       ├── communication/
+│   │       │   └── CommunicationLeads.jsx
+│   │       ├── vigilance/
+│   │       │   └── VigilanceLeads.jsx   # Verify/reject + audio upload
+│   │       ├── support/
+│   │       │   └── SupportLeads.jsx     # Lead allocation
+│   │       └── sales/
+│   │           └── SalesLeads.jsx       # Claim, status update, audio playback
+├── IMPLEMENTATION_STATUS.md
+└── README.md
 ```
 
-Follow the backend and frontend setup instructions according to the respective project directories.
+---
 
-Configure the required environment variables locally before starting the application.
+## Prerequisites
 
-## Security & Privacy
+- **Python** 3.11+ (tested on Python 3.13)
+- **Node.js** 18+ and **npm** (tested on Node v22 / npm 10)
+- **PostgreSQL** 14+ (local instance or container)
+- Database: `vib_anu crm` (must already exist)
 
-- Environment variables and credentials should not be committed.
-- Customer recordings and sensitive customer information should remain private.
-- Access to lead information and audio recordings should follow role-based permissions.
+---
 
-## Author
+## Environment Configuration
 
-**Deepali Verma**
+### Backend (`backend/.env`)
 
-GitHub: [Deepali123verma](https://github.com/Deepali123verma)
+Copy `backend/.env.example` to `backend/.env` and fill in your PostgreSQL credentials:
+
+```powershell
+Copy-Item backend\.env.example backend\.env
+```
+
+Key settings:
+- `DATABASE_URL` — PostgreSQL URL (e.g., `postgresql+psycopg://user:pass@localhost:5432/vib_anu%20crm`)
+- `JWT_SECRET_KEY` — Strong random secret for JWT signing
+- `CORS_ORIGINS` — Include `http://localhost:5173,http://127.0.0.1:5173`
+- `AUDIO_STORAGE_DIR` — Audio upload directory (default: `uploads/audio`)
+- `MAX_AUDIO_FILE_SIZE_MB` — Max audio file size (default: 25)
+
+### Frontend (`frontend/.env`)
+
+Copy `frontend/.env.example` to `frontend/.env`:
+
+```powershell
+Copy-Item frontend\.env.example frontend\.env
+```
+
+- `VITE_API_BASE_URL` — Backend URL (default: `http://127.0.0.1:8000`)
+
+---
+
+## Installation & Startup
+
+### 1. Backend (FastAPI)
+
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+Backend endpoints:
+- API docs: `http://127.0.0.1:8000/docs`
+- Health: `http://127.0.0.1:8000/health`
+- DB health: `http://127.0.0.1:8000/api/health/db`
+
+### 2. Frontend (React + Vite)
+
+In a separate terminal:
+
+```powershell
+cd frontend
+npm install
+Copy-Item .env.example .env
+npm run dev
+```
+
+Frontend URL: `http://127.0.0.1:5173`
+
+### 3. Run Backend Tests
+
+```powershell
+cd backend
+.\.venv\Scripts\Activate.ps1
+pytest tests/ -v
+```
+
+### 4. Build Frontend
+
+```powershell
+cd frontend
+npm run build
+```
+
+### 5. Seed Demo Data (Optional)
+
+To pre-populate the database with demo users and sample CRM records for demonstration:
+
+```powershell
+cd backend
+.\.venv\Scripts\Activate.ps1
+python seed_demo.py
+```
+
+**Demo Login Credentials** (all passwords: `DemoPass123!`):
+
+| Email | Department |
+|-------|------------|
+| admin@demo.vibh-anu.com | Admin |
+| marketing@demo.vibh-anu.com | Marketing |
+| communication@demo.vibh-anu.com | Communication |
+| vigilance@demo.vibh-anu.com | Vigilance |
+| support@demo.vibh-anu.com | Support |
+| sales@demo.vibh-anu.com | Sales |
+
+The seed script is idempotent: safe to re-run, existing records are preserved, and duplicates are skipped. No audio records are seeded — upload the assessment audio through the Vigilance dashboard.
+
+---
+
+## Department Access
+
+| Department | Routes | Capabilities |
+|------------|--------|--------------|
+| **Marketing** | `/marketing/leads`, `/marketing/leads/create`, `/marketing/leads/:id`, `/marketing/leads/:id/edit` | Create, view, edit own leads |
+| **Communication** | `/communication` | View leads at `lead_created`, schedule meetings |
+| **Vigilance** | `/vigilance` | View leads at `meeting_logged`, verify/reject, upload audio |
+| **Support** | `/support` | View verified leads, assign to Sales |
+| **Sales** | `/sales` | View assigned leads, claim, update status, play audio |
+| **Admin** | All routes | Cross-department visibility |
+
+---
+
+## Audio Upload & Playback
+
+### Upload (Vigilance Department)
+- Vigilance users can upload actual audio files (MP3, WAV, OGG, AAC, MP4, M4A, WebM)
+- Max file size: 25 MB
+- Files stored securely in `backend/uploads/audio/` with safe UUID-prefixed filenames
+- Path traversal prevention via resolved path validation
+- Audio metadata stored in PostgreSQL (`audio_recordings` table), linked to lead and uploader
+
+### Playback (Sales Department)
+- Sales users can play audio recordings for their assigned leads
+- HTML5 `<audio>` player with play, pause, seek, replay controls
+- Audio fetched via authenticated API (no public file URLs exposed)
+- Recording metadata displayed: file name, size, type, upload date, uploader
+
+---
+
+## Testing
+
+All 36 backend tests pass covering:
+- Authentication: registration, login, JWT security, inactive user rejection
+- RBAC: department-specific permissions, admin access, cross-department restrictions
+- Workflow: lead creation, meetings, verification, rejection, audio upload, allocation, claiming, status updates
+- Database: table existence, migrations, relationships
+
+Frontend production build compiles without errors.
+
